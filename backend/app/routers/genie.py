@@ -3,6 +3,7 @@ import json
 import re
 from datetime import datetime
 from typing import Any
+import os
 
 import httpx2
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -18,7 +19,10 @@ from app.models.entities import OrderConfirmation, User
 
 router = APIRouter(prefix="/api/genie", tags=["Genie"])
 
-MCP_URL = "http://127.0.0.1:8001/mcp"
+MCP_URL = os.getenv(
+    "MCP_SERVER_URL",
+    "http://127.0.0.1:8001/mcp",
+)
 
 CITIES = {
     "bengaluru": "Bengaluru",
