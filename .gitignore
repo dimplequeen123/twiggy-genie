@@ -1,0 +1,33 @@
+﻿# Environment and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+.venv/
+.venv-1/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+dist/
+build/
+
+# IDE
+.vscode/
+
+# Logs and temporary files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local backups and duplicate dataset archive
+backend/app/routers/genie_backup.py
+dataset/twiggy_genie_v1.zip
