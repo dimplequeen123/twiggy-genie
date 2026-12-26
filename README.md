@@ -32,6 +32,44 @@ Users can:
 
 
 
+
+
+\## Application Screenshots
+
+
+
+\### Home Page
+
+!\[Twiggy Genie Home Page](docs/screenshots/home.png)
+
+
+
+\### Genie Chat Interface
+
+!\[Twiggy Genie Chat Interface](docs/screenshots/genie-chat.png)
+
+
+
+\## Backend \& API Testing
+
+
+
+Backend API testing screenshots:
+
+
+
+!\[Backend API Testing 1](docs/screenshots/backend-api-1.png)
+
+
+
+!\[Backend API Testing 2](docs/screenshots/backend-api-2.png)
+
+
+
+!\[Backend API Testing 3](docs/screenshots/backend-api-3.png)
+
+
+
 \## Technology Stack
 
 
