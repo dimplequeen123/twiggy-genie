@@ -99,47 +99,7 @@ Backend API testing screenshots:
 \## Architecture
 
 
-
-```text
-
-React Frontend
-
-&#x20;     |
-
-&#x20;     v
-
-FastAPI Backend
-
-&#x20;     |
-
-&#x20;     +------ PostgreSQL Database
-
-&#x20;     |
-
-&#x20;     v
-
-Authenticated MCP Client
-
-&#x20;     |
-
-&#x20;     v
-
-Remote MCP Server
-
-&#x20;     |
-
-&#x20;     v
-
-Commerce API
-
-&#x20;     |
-
-&#x20;     v
-
-Restaurants, Menus, Cart and Orders
-
-```
-
+![Twiggy Genie Architecture](docs/architecture.png)
 
 
 \## MCP Tools
