@@ -14,6 +14,18 @@ function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginLoading, setLoginLoading] = useState(false)
+  const [authMode, setAuthMode] = useState('login')
+  const [signupLoading, setSignupLoading] = useState(false)
+
+  const [signupForm, setSignupForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    city: 'Hyderabad',
+    diet: 'veg',
+    budget: 500,
+  })
+
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [cart, setCart] = useState([])
@@ -51,6 +63,14 @@ function App() {
     Accept: 'application/json',
   }
 
+  const getErrorMessage = (data, fallback) => {
+    if (typeof data?.detail === 'string') return data.detail
+    if (Array.isArray(data?.detail)) {
+      return data.detail.map(item => item.msg).join(', ')
+    }
+    return fallback
+  }
+
   const loadCart = async () => {
     if (!token) return
 
@@ -62,7 +82,7 @@ function App() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Unable to load your cart.')
+        throw new Error(getErrorMessage(data, 'Unable to load your cart.'))
       }
 
       setCart(data.items || [])
@@ -88,7 +108,7 @@ function App() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Unable to load profile.')
+        throw new Error(getErrorMessage(data, 'Unable to load profile.'))
       }
 
       setProfileForm({
@@ -120,11 +140,12 @@ function App() {
   const login = async (event) => {
     event.preventDefault()
     setError('')
+    setSuccess('')
     setLoginLoading(true)
 
     try {
       const form = new URLSearchParams()
-      form.append('username', email)
+      form.append('username', email.trim())
       form.append('password', password)
 
       const response = await fetch(`${API}/api/auth/login`, {
@@ -139,13 +160,16 @@ function App() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Login failed.')
+        throw new Error(getErrorMessage(data, 'Login failed.'))
       }
 
       setToken(data.access_token)
       setEmail('')
       setPassword('')
       setActivePage('chat')
+      setError('')
+      setSuccess('')
+
       setMessages([
         {
           role: 'assistant',
@@ -156,6 +180,71 @@ function App() {
       setError(err.message)
     } finally {
       setLoginLoading(false)
+    }
+  }
+
+  const signup = async (event) => {
+    event.preventDefault()
+    setError('')
+    setSuccess('')
+    setSignupLoading(true)
+
+    try {
+      const payload = {
+        ...signupForm,
+        name: signupForm.name.trim(),
+        email: signupForm.email.trim(),
+        city: signupForm.city.trim(),
+        budget: Number(signupForm.budget),
+      }
+
+      if (!payload.name || !payload.city) {
+        throw new Error('Name and city are required.')
+      }
+
+      if (payload.password.length < 8) {
+        throw new Error('Password must contain at least 8 characters.')
+      }
+
+      if (!Number.isFinite(payload.budget) || payload.budget <= 0) {
+        throw new Error('Enter a valid budget greater than zero.')
+      }
+
+      const response = await fetch(`${API}/api/auth/signup`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(data, 'Unable to create your account.')
+        )
+      }
+
+      setEmail(payload.email)
+      setPassword('')
+      setSignupForm({
+        name: '',
+        email: '',
+        password: '',
+        city: 'Hyderabad',
+        diet: 'veg',
+        budget: 500,
+      })
+
+      setAuthMode('login')
+      setSuccess('Account created successfully! Please sign in.')
+      setError('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSignupLoading(false)
     }
   }
 
@@ -192,7 +281,7 @@ function App() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || 'Genie request failed.')
+        throw new Error(getErrorMessage(data, 'Genie request failed.'))
       }
 
       let resultText = data.assistant || 'Here is your result.'
@@ -254,8 +343,8 @@ function App() {
         throw new Error('Name and city are required.')
       }
 
-      if (!Number.isFinite(payload.budget) || payload.budget < 0) {
-        throw new Error('Enter a valid budget.')
+      if (!Number.isFinite(payload.budget) || payload.budget <= 0) {
+        throw new Error('Enter a valid budget greater than zero.')
       }
 
       const response = await fetch(`${API}/api/auth/profile`, {
@@ -271,9 +360,7 @@ function App() {
 
       if (!response.ok) {
         throw new Error(
-          typeof data.detail === 'string'
-            ? data.detail
-            : 'Unable to update profile.'
+          getErrorMessage(data, 'Unable to update profile.')
         )
       }
 
@@ -328,9 +415,7 @@ function App() {
 
       if (!response.ok) {
         throw new Error(
-          typeof data.detail === 'string'
-            ? data.detail
-            : 'Unable to update credentials.'
+          getErrorMessage(data, 'Unable to update credentials.')
         )
       }
 
@@ -347,9 +432,7 @@ function App() {
         new_password: '',
       })
 
-      setSuccess(
-        'Account credentials updated. Please sign in again using your new credentials.'
-      )
+      setSuccess('Account credentials updated successfully.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -368,9 +451,12 @@ function App() {
     setCartTotal(0)
     setTotalItems(0)
     setMessages([])
+    setMessage('')
     setError('')
     setSuccess('')
     setActivePage('chat')
+    setAuthMode('login')
+
     setProfileForm({
       name: '',
       email: '',
@@ -382,6 +468,7 @@ function App() {
       latitude: '',
       longitude: '',
     })
+
     setCredentialsForm({
       current_password: '',
       new_email: '',
@@ -418,22 +505,32 @@ function App() {
   }
 
   if (!token) {
+    const isSignup = authMode === 'signup'
+
     return (
       <div className="app-shell">
-        <main className="main-area" style={{
-          display: 'grid',
-          placeItems: 'center',
-          minHeight: '100vh',
-          padding: 24,
-        }}>
-          <form onSubmit={login} style={{
-            width: '100%',
-            maxWidth: 400,
-            padding: 32,
-            background: 'white',
-            borderRadius: 18,
-            boxShadow: '0 10px 40px rgba(0,0,0,.08)',
-          }}>
+        <main
+          className="main-area"
+          style={{
+            display: 'grid',
+            placeItems: 'center',
+            minHeight: '100vh',
+            padding: 24,
+            boxSizing: 'border-box',
+          }}
+        >
+          <form
+            onSubmit={isSignup ? signup : login}
+            style={{
+              width: '100%',
+              maxWidth: 430,
+              padding: 32,
+              background: 'white',
+              borderRadius: 18,
+              boxShadow: '0 10px 40px rgba(0,0,0,.08)',
+              boxSizing: 'border-box',
+            }}
+          >
             <div className="brand" style={{ marginBottom: 30 }}>
               <div className="brand-icon">T</div>
               <div>
@@ -442,40 +539,168 @@ function App() {
               </div>
             </div>
 
-            <h2 style={{ marginBottom: 8 }}>Welcome back</h2>
-            <p style={{ marginBottom: 24, color: '#777' }}>
-              Sign in to continue to Twiggy Genie.
+            <h2 style={{ marginBottom: 8 }}>
+              {isSignup ? 'Create your account' : 'Welcome back'}
+            </h2>
+
+            <p style={{ marginBottom: 24, color: '#777', fontSize: 14 }}>
+              {isSignup
+                ? 'Join Twiggy Genie and discover your next favourite meal.'
+                : 'Sign in to continue to Twiggy Genie.'}
             </p>
 
-            <label>Email address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="Enter your email"
-              style={{ ...inputStyle, marginBottom: 18 }}
-            />
+            {isSignup && (
+              <>
+                <label style={fieldStyle}>
+                  Full name
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    value={signupForm.name}
+                    onChange={e => setSignupForm(current => ({
+                      ...current,
+                      name: e.target.value,
+                    }))}
+                    placeholder="Enter your full name"
+                    style={inputStyle}
+                  />
+                </label>
+              </>
+            )}
 
-            <label>Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              style={{ ...inputStyle, marginBottom: 20 }}
-            />
+            <label style={fieldStyle}>
+              Email address
+              <input
+                type="email"
+                required
+                value={isSignup ? signupForm.email : email}
+                onChange={e => {
+                  if (isSignup) {
+                    setSignupForm(current => ({
+                      ...current,
+                      email: e.target.value,
+                    }))
+                  } else {
+                    setEmail(e.target.value)
+                  }
+                }}
+                placeholder="Enter your email"
+                style={inputStyle}
+                autoComplete="email"
+              />
+            </label>
+
+            <label style={fieldStyle}>
+              Password
+              <input
+                type="password"
+                required
+                minLength={isSignup ? 8 : undefined}
+                maxLength={128}
+                value={isSignup ? signupForm.password : password}
+                onChange={e => {
+                  if (isSignup) {
+                    setSignupForm(current => ({
+                      ...current,
+                      password: e.target.value,
+                    }))
+                  } else {
+                    setPassword(e.target.value)
+                  }
+                }}
+                placeholder={isSignup
+                  ? 'Create a password (minimum 8 characters)'
+                  : 'Enter your password'}
+                style={inputStyle}
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
+              />
+            </label>
+
+            {isSignup && (
+              <>
+                <label style={fieldStyle}>
+                  City
+                  <input
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={signupForm.city}
+                    onChange={e => setSignupForm(current => ({
+                      ...current,
+                      city: e.target.value,
+                    }))}
+                    placeholder="Enter your city"
+                    style={inputStyle}
+                  />
+                </label>
+
+                <label style={fieldStyle}>
+                  Dietary preference
+                  <select
+                    value={signupForm.diet}
+                    onChange={e => setSignupForm(current => ({
+                      ...current,
+                      diet: e.target.value,
+                    }))}
+                    style={inputStyle}
+                  >
+                    <option value="veg">Vegetarian</option>
+                    <option value="jain">Jain</option>
+                    <option value="eggetarian">Eggetarian</option>
+                    <option value="nonveg">Non-vegetarian</option>
+                  </select>
+                </label>
+
+                <label style={fieldStyle}>
+                  Food budget (₹)
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    step="0.01"
+                    value={signupForm.budget}
+                    onChange={e => setSignupForm(current => ({
+                      ...current,
+                      budget: e.target.value,
+                    }))}
+                    placeholder="Enter your food budget"
+                    style={inputStyle}
+                  />
+                </label>
+              </>
+            )}
 
             {error && (
-              <p style={{ color: '#dc2626', marginBottom: 15 }}>
+              <p style={{
+                color: '#dc2626',
+                background: '#fff1f0',
+                padding: 11,
+                borderRadius: 8,
+                marginBottom: 15,
+                fontSize: 13,
+              }}>
                 {error}
+              </p>
+            )}
+
+            {success && (
+              <p style={{
+                color: '#16835d',
+                background: '#ecfdf3',
+                padding: 11,
+                borderRadius: 8,
+                marginBottom: 15,
+                fontSize: 13,
+              }}>
+                {success}
               </p>
             )}
 
             <button
               type="submit"
-              disabled={loginLoading}
+              disabled={loginLoading || signupLoading}
               style={{
                 width: '100%',
                 padding: 14,
@@ -485,10 +710,49 @@ function App() {
                 color: 'white',
                 cursor: 'pointer',
                 fontWeight: 600,
+                fontSize: 14,
+                opacity: loginLoading || signupLoading ? 0.7 : 1,
               }}
             >
-              {loginLoading ? 'Signing in...' : 'Sign in'}
+              {isSignup
+                ? signupLoading
+                  ? 'Creating account...'
+                  : 'Create account'
+                : loginLoading
+                  ? 'Signing in...'
+                  : 'Sign in'}
             </button>
+
+            <p style={{
+              textAlign: 'center',
+              marginTop: 22,
+              fontSize: 14,
+              color: '#777',
+            }}>
+              {isSignup
+                ? 'Already have an account? '
+                : "Don't have an account? "}
+
+              <button
+                type="button"
+                disabled={loginLoading || signupLoading}
+                onClick={() => {
+                  setAuthMode(isSignup ? 'login' : 'signup')
+                  setError('')
+                  setSuccess('')
+                }}
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  color: '#f36b35',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontSize: 14,
+                }}
+              >
+                {isSignup ? 'Sign in' : 'Create account'}
+              </button>
+            </p>
           </form>
         </main>
       </div>
@@ -717,7 +981,7 @@ function App() {
                       Food budget (₹)
                       <input
                         type="number"
-                        min="0"
+                        min="0.01"
                         step="0.01"
                         style={inputStyle}
                         value={profileForm.budget}
