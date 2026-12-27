@@ -215,7 +215,7 @@ if __name__ == "__main__":
     mcp.run(
         transport="streamable-http",
         host="0.0.0.0",
-        port=int(os.getenv("PORT", "8001")),
+        port=int(os.getenv("MCP_PORT", "8001")),
         json_response=True,
         stateless_http=True,
     )
