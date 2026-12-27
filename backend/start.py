@@ -9,6 +9,13 @@ env = os.environ.copy()
 
 env["TWIGGY_API_BASE_URL"] = f"http://127.0.0.1:{port}"
 
+# Initialize Neon database tables before starting services
+subprocess.run(
+    [sys.executable, "-m", "app.init_db"],
+    env=env,
+    check=True,
+)
+
 processes = [
     subprocess.Popen(
         [
